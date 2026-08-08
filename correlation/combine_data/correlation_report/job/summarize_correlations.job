@@ -1,0 +1,58 @@
+#!/bin/bash
+#SBATCH --job-name=xsite_report            # Job name shown in the queue (squeue)
+#SBATCH --output=summarize_correlations_%j.out  # STDOUT log (%j = SLURM job ID)
+#SBATCH --error=summarize_correlations_%j.err   # STDERR log
+#SBATCH --time=00:20:00                    # Wall-clock limit (HH:MM:SS)
+#SBATCH --nodes=1                          # Single node
+#SBATCH --ntasks=1                         # Single task (script is serial)
+#SBATCH --cpus-per-task=1                  # One CPU core is enough
+#SBATCH --mem=4G                           # 4 GB RAM (small tables + figures)
+# #SBATCH --partition=short                # <-- UNCOMMENT & set to your partition
+# #SBATCH --account=your_account           # <-- UNCOMMENT & set if required
+# #SBATCH --mail-type=END,FAIL             # <-- UNCOMMENT for e-mail notifications
+# #SBATCH --mail-user=you@example.com      # <-- UNCOMMENT and set your address
+#
+# ===========================================================================
+#  summarize_correlations.job  —  SLURM batch script
+# ---------------------------------------------------------------------------
+#  Purpose : Summarise the three *.cross_site_corr.tsv result files and build
+#            the publication package: per-pair count tables (total / genus /
+#            species / pathway), 300-dpi figures, interactive HTML reports and
+#            detailed Word (.docx) reports, plus a text summary.
+#
+#  Prereq  : results/*.cross_site_corr.tsv must already exist (they are the
+#            output of correlation_cross_site.py). Requires numpy, pandas,
+#            matplotlib, seaborn, plotly and python-docx.
+#
+#  Submit  :   sbatch summarize_correlations.job
+#  Status  :   squeue -u $USER
+#  Outputs :   ../figures/*.png  ../reports/*.html|*.docx  ../summary/*.txt
+#
+#  NOTE: The job is light (well under a minute). SLURM is used only to fit the
+#        project's HPC workflow; the same command runs fine interactively:
+#            python3 ../code/summarize_correlations.py
+# ===========================================================================
+
+set -euo pipefail   # fail fast: stop on error, unset var, or failed pipe
+
+# --- Move to the directory the job was submitted from ----------------------
+# SLURM starts the job in $SLURM_SUBMIT_DIR; fall back to the script's own
+# directory when run interactively (so relative paths resolve correctly).
+cd "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}"
+
+# --- Make Python available -------------------------------------------------
+# Needs numpy, pandas, matplotlib, seaborn, plotly and python-docx.
+# module load python/3.12   # <-- UNCOMMENT & set to your cluster's module name
+
+# --- Report the environment (helps with debugging in the .out log) ---------
+echo "Job started : $(date)"
+echo "Host        : $(hostname)"
+echo "Working dir : $(pwd)"
+echo "Python      : $(command -v python3) — $(python3 --version 2>&1)"
+echo "---------------------------------------------------------------"
+
+# --- Run the summariser (code lives in ../code) ----------------------------
+python3 ../code/summarize_correlations.py
+
+echo "---------------------------------------------------------------"
+echo "Job finished: $(date)"

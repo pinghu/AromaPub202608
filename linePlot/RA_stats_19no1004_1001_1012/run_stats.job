@@ -1,0 +1,60 @@
+#!/bin/bash
+#SBATCH --job-name=RAstats_19no1004_1001_1012  # Job name shown in squeue
+#SBATCH --output=ra_site_visit_stats_%j.out    # STDOUT log (%j = SLURM job ID)
+#SBATCH --error=ra_site_visit_stats_%j.err     # STDERR log
+#SBATCH --time=00:10:00                         # Wall-clock limit — task is light
+#SBATCH --nodes=1                               # Single node
+#SBATCH --ntasks=1                              # Single task (not parallel)
+#SBATCH --cpus-per-task=1                       # One CPU core is plenty
+#SBATCH --mem=2G                                # 2 GB RAM is more than enough
+# #SBATCH --partition=short          # <-- UNCOMMENT & set your cluster's partition
+# #SBATCH --account=your_account     # <-- UNCOMMENT & set if your cluster needs it
+# #SBATCH --mail-type=END,FAIL       # <-- UNCOMMENT to get e-mail notifications
+# #SBATCH --mail-user=you@example.com# <-- UNCOMMENT and set your address
+#
+# ===========================================================================
+#  run_stats.job  —  SLURM batch script
+# ---------------------------------------------------------------------------
+#  Purpose : Compute per-species SITE x VISIT statistics (mean, standard error,
+#            paired Wilcoxon V3-vs-others, Kruskal-Wallis site differences) for
+#            the relative-abundance table
+#                ../Species.19no1004_1001_1012.max1.RA
+#            writing the results TSV + summaries into this folder.
+#
+#  Submit  :   sbatch run_stats.job
+#  Status  :   squeue -u $USER
+#  Logs    :   ra_site_visit_stats_<jobid>.out / .err
+#
+#  NOTE: This job takes only a few seconds. SLURM is used only so it fits the
+#        project's HPC workflow; the same command runs fine interactively:
+#            python3 ra_site_visit_stats.py \
+#                --input ../Species.19no1004_1001_1012.max1.RA --outdir .
+# ===========================================================================
+
+set -euo pipefail   # fail fast: stop on error, unset var, or failed pipe
+
+# --- Move to the directory the job was submitted from ----------------------
+# SLURM starts the job in $SLURM_SUBMIT_DIR; fall back to the script's own
+# directory when run interactively (so relative paths resolve correctly).
+cd "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}"
+
+# --- Make Python available -------------------------------------------------
+# On most clusters you load Python via the module system. Adjust/uncomment the
+# line below to match your environment; if `python3` is already on PATH this
+# is not needed.
+# module load python/3.12   # <-- UNCOMMENT & set to your cluster's module name
+
+# --- Report the environment (helps with debugging in the .out log) ---------
+echo "Job started : $(date)"
+echo "Host        : $(hostname)"
+echo "Working dir : $(pwd)"
+echo "Python      : $(command -v python3) — $(python3 --version 2>&1)"
+echo "---------------------------------------------------------------"
+
+# --- Run the analysis ------------------------------------------------------
+python3 ra_site_visit_stats.py \
+    --input  ../Species.19no1004_1001_1012.max1.RA \
+    --outdir .
+
+echo "---------------------------------------------------------------"
+echo "Job finished: $(date)"

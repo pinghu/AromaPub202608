@@ -1,0 +1,55 @@
+#!/bin/bash
+#SBATCH --job-name=RAlines_21no1004  # Job name shown in squeue
+#SBATCH --output=plot_site_visit_lines_%j.out  # STDOUT log (%j = SLURM job ID)
+#SBATCH --error=plot_site_visit_lines_%j.err   # STDERR log
+#SBATCH --time=00:15:00                          # Wall-clock limit — light task
+#SBATCH --nodes=1                                # Single node
+#SBATCH --ntasks=1                               # Single task (not parallel)
+#SBATCH --cpus-per-task=1                        # One CPU core is plenty
+#SBATCH --mem=2G                                 # 2 GB RAM is ample
+# #SBATCH --partition=short          # <-- UNCOMMENT & set your cluster's partition
+# #SBATCH --account=your_account     # <-- UNCOMMENT & set if your cluster needs it
+# #SBATCH --mail-type=END,FAIL       # <-- UNCOMMENT to get e-mail notifications
+# #SBATCH --mail-user=you@example.com# <-- UNCOMMENT and set your address
+#
+# ===========================================================================
+#  run_plot.job  —  SLURM batch script
+# ---------------------------------------------------------------------------
+#  Purpose : Render one publication-quality site x visit line plot per species
+#            (mean +/- SE, coloured by body site) from the statistics table
+#                ../Species.21no1004.max1.site_visit_stats.tsv
+#            writing PNGs into ./figures/ plus plot_summary.txt / .tsv.
+#
+#  Submit  :   sbatch run_plot.job
+#  Status  :   squeue -u $USER
+#  Logs    :   plot_site_visit_lines_<jobid>.out / .err
+#
+#  NOTE: This job takes only a few seconds. SLURM is used only so it fits the
+#        project's HPC workflow; the same command runs fine interactively:
+#            python3 plot_site_visit_lines.py \
+#              --input ../Species.21no1004.max1.site_visit_stats.tsv \
+#              --outdir .
+# ===========================================================================
+
+set -euo pipefail   # fail fast: stop on error, unset var, or failed pipe
+
+# --- Move to the directory the job was submitted from ----------------------
+cd "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}"
+
+# --- Make Python available -------------------------------------------------
+# module load python/3.12   # <-- UNCOMMENT & set to your cluster's module name
+
+# --- Report the environment (helps with debugging in the .out log) ---------
+echo "Job started : $(date)"
+echo "Host        : $(hostname)"
+echo "Working dir : $(pwd)"
+echo "Python      : $(command -v python3) — $(python3 --version 2>&1)"
+echo "---------------------------------------------------------------"
+
+# --- Render the figures ----------------------------------------------------
+python3 plot_site_visit_lines.py \
+    --input  ../Species.21no1004.max1.site_visit_stats.tsv \
+    --outdir .
+
+echo "---------------------------------------------------------------"
+echo "Job finished: $(date)"
